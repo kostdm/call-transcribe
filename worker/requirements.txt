@@ -11,5 +11,5 @@ faster-whisper==1.1.1
 av<19
 requests==2.34.2
 diarize==0.1.2
-pytest==8.3.5
+pytest==9.2.0
 httpx==0.28.1
