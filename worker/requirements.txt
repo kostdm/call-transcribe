@@ -1,15 +1,15 @@
-fastapi==0.115.12
-uvicorn[standard]==0.34.2
-mlx-whisper==0.4.2; platform_system == "Darwin" and platform_machine == "arm64"
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+mlx-whisper==0.4.3; platform_system == "Darwin" and platform_machine == "arm64"
 # torch >= 2.3 has no macOS x86_64 wheels; Intel Macs stay on the last compatible release.
 torch==2.8.0; platform_system == "Darwin" and platform_machine == "arm64"
 torchaudio==2.8.0; platform_system == "Darwin" and platform_machine == "arm64"
 torch==2.2.2; platform_system == "Darwin" and platform_machine == "x86_64"
 torchaudio==2.2.2; platform_system == "Darwin" and platform_machine == "x86_64"
-faster-whisper==1.1.1
+faster-whisper==1.2.1
 # av 19 removed the metadata_errors argument faster-whisper 1.1.1 passes to av.open().
 av<19
 requests==2.34.2
 diarize==0.1.2
 pytest==8.3.5
-httpx==0.28.1
+httpx==0.29.0
