@@ -1,0 +1,44 @@
+# Dependabot version updates. Security alerts and security PRs are enabled
+# in the repository settings (Dependabot alerts + automated security fixes).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "npm"
+    directory: "/api"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "pip"
+    directory: "/worker"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    ignore:
+      # Intentional per-platform pins: Intel macOS needs torch 2.2.2 (the
+      # last release with macOS x86_64 wheels); Apple Silicon stays on 2.8.0.
+      - dependency-name: "torch"
+      - dependency-name: "torchaudio"
+      # av 19 removed an argument faster-whisper 1.1.1 relies on (see
+      # requirements.txt); keep the <19 bound until faster-whisper is bumped.
+      - dependency-name: "av"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
