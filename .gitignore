@@ -1,0 +1,38 @@
+# OS / editor
+.DS_Store
+
+# Local config and runtime state
+.env
+.env.*
+!.env.example
+.data/
+*.pid
+
+# Personal agent/tooling config
+.opencode/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Node / Next.js
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Recordings never belong in the repo
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.flac
+*.ogg
+*.webm
+*.aiff
+*.aif
+*.opus

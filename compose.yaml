@@ -1,0 +1,55 @@
+services:
+  worker:
+    build: ./worker
+    platform: linux/amd64
+    init: true
+    environment:
+      ENGINE: cpu
+      MODEL_SIZE: "${MODEL_SIZE:-small}"
+      WHISPER_LANGUAGE: "${WHISPER_LANGUAGE:-ru}"
+      CPU_THREADS: "2"
+      WORK_DIR: /jobs
+      HOME: /models
+      HF_HOME: /models/hf
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "2"
+    volumes:
+      - model-cache:/models
+    mem_limit: 2800m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  api:
+    build: ./api
+    environment:
+      PORT: "3001"
+      HOST: "0.0.0.0"
+      WORKER_URL: http://worker:8765
+      WEB_ORIGIN: http://127.0.0.1:3000
+    mem_limit: 256m
+    depends_on:
+      worker:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    mem_limit: 384m
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 64m
+    depends_on:
+      - api
+      - web
+
+volumes:
+  model-cache:
