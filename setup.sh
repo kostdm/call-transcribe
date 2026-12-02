@@ -904,7 +904,7 @@ if [[ "$RUN_MODE" == "local" ]]; then
   # --- Web: pnpm install + Next.js build (API_ORIGIN baked at build time) ---
   log "$(msg step_web)"
   "${PNPM[@]}" --dir web install --frozen-lockfile
-  API_ORIGIN="http://127.0.0.1:${API_PORT}" "${PNPM[@]}" --dir web build
+  API_ORIGIN="http://127.0.0.1:${API_PORT}" NEXT_TELEMETRY_DISABLED=1 "${PNPM[@]}" --dir web build
 
   # --- Runtime state dirs + .env consumed by start.sh -----------------------
   log "$(msg step_env)"
@@ -927,7 +927,7 @@ EOF
   if [[ "$ENGINE" == "mlx" ]]; then
     if [[ "$PRECACHE_MODEL" == "1" ]]; then
       log "$(msg precache_step "mlx-community/whisper-${MODEL_SIZE}")"
-      worker/.venv/bin/python -c \
+      HF_HUB_DISABLE_TELEMETRY=1 worker/.venv/bin/python -c \
         "from huggingface_hub import snapshot_download; snapshot_download(repo_id='mlx-community/whisper-${MODEL_SIZE}')"
     else
       info "$(msg precache_skip_env)"

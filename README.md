@@ -261,9 +261,8 @@ Recordings are processed locally and deleted after processing; no audio or
 transcript data leaves the machine. Runtime network traffic is downloading
 public model weights from Hugging Face on first use (Whisper and the WeSpeaker
 diarization model; the Silero VAD model ships inside the `diarize` wheel).
-The Hugging Face client may send anonymous telemetry — set
-`HF_HUB_DISABLE_TELEMETRY=1` to opt out; Next.js build telemetry is disabled
-with `NEXT_TELEMETRY_DISABLED=1`.
+Library telemetry is disabled by default: the scripts and Docker images set
+`HF_HUB_DISABLE_TELEMETRY=1` and `NEXT_TELEMETRY_DISABLED=1`.
 
 ## License
 

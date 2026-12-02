@@ -42,6 +42,11 @@ set +a
 RUN_MODE="${RUN_MODE:-local}"
 WEB_PORT="${WEB_PORT:-3000}"
 
+# Privacy: the only intended outbound traffic is public model weights.
+# Disable Hugging Face / Next.js telemetry for every service started here.
+export HF_HUB_DISABLE_TELEMETRY=1
+export NEXT_TELEMETRY_DISABLED=1
+
 # ---------------------------------------------------------------------------
 # Docker mode: compose owns the process lifecycle; no pidfiles here.
 # ---------------------------------------------------------------------------
@@ -77,8 +82,14 @@ fi
 # ---------------------------------------------------------------------------
 API_PORT="${API_PORT:-3001}"
 WORKER_PORT="${WORKER_PORT:-8765}"
-ENGINE="${ENGINE:-mlx}"
-MODEL_SIZE="${MODEL_SIZE:-large-v3-turbo}"
+# Fallbacks mirror worker/app.py: MLX only on Apple Silicon macOS, and the
+# per-engine default model size (setup.sh always writes both into .env).
+if [[ -z "${ENGINE:-}" ]]; then
+  if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]]; then ENGINE="mlx"; else ENGINE="cpu"; fi
+fi
+if [[ -z "${MODEL_SIZE:-}" ]]; then
+  if [[ "$ENGINE" == "mlx" ]]; then MODEL_SIZE="large-v3-turbo"; else MODEL_SIZE="small"; fi
+fi
 WHISPER_LANGUAGE="${WHISPER_LANGUAGE:-ru}"
 WORK_DIR="${WORK_DIR:-$ROOT/.data/jobs}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-60}"

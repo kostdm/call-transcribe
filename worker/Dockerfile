@@ -8,7 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ENGINE=cpu \
     WORK_DIR=/jobs \
     HF_HOME=/models/hf \
-    HOME=/models
+    HOME=/models \
+    HF_HUB_DISABLE_TELEMETRY=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 libsndfile1 \
     && rm -rf /var/lib/apt/lists/* \

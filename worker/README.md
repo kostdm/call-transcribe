@@ -3,7 +3,7 @@
 FastAPI service with two entry points:
 
 - **`worker.server:app`** — the bounded asynchronous **job API** used by the
-  NestJS proxy. Runs on both macOS (MLX engine) and Linux (CPU engine).
+  NestJS proxy. Runs on macOS (MLX on Apple Silicon) and Linux (CPU or CUDA).
   Inference runs only in a spawned child process (`worker/runner.py` →
   `worker/app.py`); the API parent never imports inference libraries.
 - **`worker.app:app`** — a legacy/manual **NDJSON streaming** endpoint
@@ -37,7 +37,7 @@ install torch separately before `requirements.txt` — CPU build from
 Pre-cache the MLX model (optional):
 
 ```sh
-python -c 'from huggingface_hub import snapshot_download; snapshot_download(repo_id="mlx-community/whisper-large-v3-turbo")'
+HF_HUB_DISABLE_TELEMETRY=1 python -c 'from huggingface_hub import snapshot_download; snapshot_download(repo_id="mlx-community/whisper-large-v3-turbo")'
 ```
 
 ## Running
