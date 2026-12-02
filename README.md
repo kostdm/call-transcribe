@@ -10,8 +10,10 @@ required).
 - **Mono or dual-mono recordings** are split by voice and pauses: the first
   speaker heard is labeled *operator*, the second *client*. You can swap the
   roles in the UI with one click.
-- Segments stream in as they are recognized, with progress, queueing, and
-  cancellation. Click any segment to jump to that moment in the audio player.
+- Segments stream in as they are recognized, with progress, queueing,
+  cancellation, and retry on error. Drag & drop a file, pick the audio mode
+  (and the operator channel for `stereo-split`) in the UI, and click any
+  segment to jump to that moment in the audio player.
 
 The primary supported path is **native macOS on Apple Silicon** (MLX Whisper,
 `large-v3-turbo` by default). The same installer also sets up **Linux**
@@ -78,17 +80,21 @@ The installer first asks for its own language (**Russian or English**), then:
 
 1. **Run mode** — `local` (native processes) or `docker` (Linux containers).
 2. **Local only:** it detects your platform (macOS Apple Silicon / macOS
-   Intel / Linux) and asks **use GPU?**
+   Intel / Linux). On Apple Silicon and Linux it asks **use GPU?**; macOS
+   Intel always gets the CPU engine without asking (MLX requires Apple
+   Silicon).
    - macOS Apple Silicon + GPU → MLX Whisper on Metal (recommended).
-   - macOS Apple Silicon without GPU, macOS Intel, Linux without NVIDIA →
-     faster-whisper on CPU.
+   - macOS Apple Silicon without GPU, Linux without NVIDIA → faster-whisper
+     on CPU.
    - Linux + NVIDIA GPU → faster-whisper on CUDA (driver required; cuBLAS /
      cuDNN are installed into the venv automatically). AMD/Intel GPUs are not
-     supported. macOS Intel cannot use the GPU (MLX requires Apple Silicon).
+     supported.
 3. **Recognition language** — `ru`, `en`, or `ru+en` (mixed speech; Whisper
    auto-detects the language per audio window — less stable on short
    phrases).
-4. Model size, ports, whether to pre-download weights and start the service.
+4. Model size, ports, whether to pre-download weights (MLX engine only), and
+   whether to start the service. Docker mode asks only the web port here;
+   weights are downloaded on first use into the `model-cache` volume.
 
 The script checks and installs everything it needs with your consent:
 Homebrew/ffmpeg/Python/Node/corepack on macOS, distro packages on Linux,
@@ -132,7 +138,7 @@ Setup writes a gitignored `.env` at the repository root (template:
 | `WHISPER_LANGUAGE` | `ru` | Recognition language: `ru`, `en`, or `auto` (= `ru+en` mixed, auto-detect) |
 | `WEB_PORT` / `API_PORT` / `WORKER_PORT` | `3000` / `3001` / `8765` | Service ports |
 | `WORK_DIR` | `.data/jobs` | Ephemeral upload/work files |
-| `CPU_THREADS` | `2` | faster-whisper threads (CPU engine only, 1–8) |
+| `CPU_THREADS` | `2` | faster-whisper threads (CPU engine only, 1–8). Optional: add it to `.env` manually — the installer does not prompt it; Docker always uses 2 |
 
 On an M-series Mac with 16 GB+ RAM, `large-v3-turbo` is the recommended
 default: markedly better Russian accuracy than `small`, and many times
@@ -172,7 +178,10 @@ identification — expect imperfections near interruptions and speaker changes.
 - Upload: **250 MiB**; duration: **2 hours**; **1–2 audio channels**.
 - **3** unfinished jobs max, **1** running inference, **1** concurrent upload.
 - Results live in memory for **1 hour**; temporary audio is deleted after
-  completion or cancellation.
+  completion or cancellation. History keeps the **32** most recent finished
+  jobs.
+- Each job retains its latest **2000** events; event pages return up to
+  **100** events — poll regularly so slow clients do not lose events.
 - **Restarting the worker loses the queue and results** — resubmit recordings.
 
 ## HTTP API
@@ -196,12 +205,15 @@ curl -X DELETE http://127.0.0.1:3000/api/transcriptions/<id>
 ```
 
 Optional headers: `X-Audio-Mode` (`auto|mono|stereo-mono|stereo-split`),
-`X-Operator-Channel` (`left|right`), `X-Filename` (URL-encoded name).
+`X-Operator-Channel` (`left|right`), `X-Filename` (URL-encoded name; forwarded
+as metadata, currently unused by the worker).
 
 ## Linux deployment (Docker)
 
 Optional secondary path for a Linux x86-64 server (tuned for **2 vCPU / 4 GB
-RAM, no GPU**): faster-whisper `small`, int8. Requires Docker with Compose —
+RAM, no GPU**): faster-whisper `small`, int8. Images target `linux/amd64`; on
+ARM Docker hosts they run under emulation and are noticeably slower. Requires
+Docker with Compose —
 `./setup.sh` → `docker` mode checks and installs it for you, or do it manually:
 
 ```bash
@@ -210,8 +222,9 @@ curl http://127.0.0.1:3000/api/health
 ```
 
 Four containers: nginx (gateway, **request buffering off**), Next.js web,
-NestJS api, Python worker. Only `127.0.0.1:3000` is published. Reach it
-through an SSH tunnel: `ssh -L 3000:127.0.0.1:3000 user@server`. Model weights
+NestJS api, Python worker. Only the loopback web port (`127.0.0.1:3000` by
+default, `WEB_PORT`) is published. Reach it through an SSH tunnel:
+`ssh -L 3000:127.0.0.1:3000 user@server`. Model weights
 persist in the `model-cache` volume — do not `docker compose down -v` if you
 want to keep them. Logs: `docker compose logs -f worker`.
 
@@ -237,14 +250,20 @@ corepack pnpm@10.18.1 --dir web build
 ```
 
 Manual service runs (after `setup.sh`): see `start.sh` for the exact
-commands/env. The legacy NDJSON endpoint `POST /transcribe` on the worker is
-documented in [`worker/README.md`](worker/README.md).
+commands/env. A legacy NDJSON endpoint `POST /transcribe` is provided by the
+separate `worker.app:app` entry point — the running job-API worker
+(`worker.server:app`) does not serve it. See
+[`worker/README.md`](worker/README.md).
 
 ## Privacy
 
-Recordings are processed locally and deleted after processing. Nothing is
-uploaded to any cloud service. The only network traffic is downloading public
-model weights (Hugging Face) on first use.
+Recordings are processed locally and deleted after processing; no audio or
+transcript data leaves the machine. Runtime network traffic is downloading
+public model weights from Hugging Face on first use (Whisper and the WeSpeaker
+diarization model; the Silero VAD model ships inside the `diarize` wheel).
+The Hugging Face client may send anonymous telemetry — set
+`HF_HUB_DISABLE_TELEMETRY=1` to opt out; Next.js build telemetry is disabled
+with `NEXT_TELEMETRY_DISABLED=1`.
 
 ## License
 
