@@ -109,12 +109,12 @@ have() { command -v "$1" >/dev/null 2>&1; }
 have node || die "node not found on PATH"
 
 # pnpm runner: bare `pnpm`/corepack shims can refuse the packageManager pin in
-# web/package.json (pnpm@10.18.1), so invoke corepack explicitly with the
+# web/package.json, so invoke corepack explicitly with the
 # pinned version (same approach as setup.sh).
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 if have corepack; then
   PNPM_VERSION="$(node -p "require('./web/package.json').packageManager?.split('@')[1] ?? ''" 2>/dev/null || true)"
-  [[ -n "${PNPM_VERSION:-}" ]] || PNPM_VERSION="10.18.1"
+  [[ -n "${PNPM_VERSION:-}" ]] || PNPM_VERSION="10.34.10"
   PNPM=(corepack "pnpm@${PNPM_VERSION}")
 elif have pnpm; then
   PNPM=(pnpm)
@@ -123,7 +123,7 @@ else
 fi
 
 # CUDA engine (Linux + NVIDIA): cuBLAS/cuDNN come from pip wheels inside the
-# venv; NVIDIA's torch build does not locate them without LD_LIBRARY_PATH.
+# venv. Add their paths so CTranslate2 can load them.
 if [[ "$ENGINE" == "cuda" ]]; then
   NVIDIA_LIB_PATHS="$("$ROOT/worker/.venv/bin/python" -c "import glob; print(':'.join(glob.glob('$ROOT/worker/.venv/lib/python*/site-packages/nvidia/cublas/lib') + glob.glob('$ROOT/worker/.venv/lib/python*/site-packages/nvidia/cudnn/lib')))" 2>/dev/null || true)"
   if [[ -n "$NVIDIA_LIB_PATHS" ]]; then

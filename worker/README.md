@@ -26,13 +26,16 @@ ungated WeSpeaker ONNX model from `Wespeaker/wespeaker-voxceleb-resnet34-LM`
 (SHA256-verified, cached at `~/.wespeaker/en/model.onnx`). Model weights are
 never committed to git — only these download references.
 
-Platform notes: `requirements.txt` pins torch 2.8.0 on Apple Silicon and
-torch 2.2.2 on Intel macOS (the last torch release with Intel-macOS wheels;
-MLX itself is Apple-Silicon-only, so Intel Macs use `ENGINE=cpu`). On Linux,
-install torch separately before `requirements.txt` — CPU build from
-`https://download.pytorch.org/whl/cpu`, or the default PyPI build plus
-`nvidia-cublas-cu12` / `nvidia-cudnn-cu12` for CUDA (see `setup.sh` and
-`Dockerfile`).
+Only MLX Whisper on Apple Silicon needs PyTorch. Intel Macs use the CPU
+engine and Python 3.11–3.13 for ONNX Runtime. Linux CPU and Docker installs
+use the same requirements file. Linux CUDA also needs the
+`nvidia-cublas-cu12` and `nvidia-cudnn-cu12` wheels installed by `setup.sh`.
+
+For mono and dual-mono calls, `worker/diarization.py` detects speech with
+the Silero ONNX model bundled with faster-whisper. It extracts WeSpeaker
+embeddings from overlapping speech windows using Kaldi filter banks and
+clusters them into two speakers across the whole recording. Audio is read
+in blocks to limit memory use. No extra model download is needed for Silero.
 
 Pre-cache the MLX model (optional):
 

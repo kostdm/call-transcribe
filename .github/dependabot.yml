@@ -30,11 +30,7 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 5
     ignore:
-      # Intentional per-platform pins: Intel macOS needs torch 2.2.2 (the
-      # last release with macOS x86_64 wheels); Apple Silicon stays on 2.8.0.
-      - dependency-name: "torch"
-      - dependency-name: "torchaudio"
-      # av 19 removed an argument faster-whisper 1.1.1 relies on (see
+      # av 19 removed an argument faster-whisper 1.2.1 relies on (see
       # requirements.txt); keep the <19 bound until faster-whisper is bumped.
       - dependency-name: "av"
     groups:

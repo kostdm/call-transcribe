@@ -27,8 +27,9 @@ browser → web (Next.js, :3000) → api (NestJS, :3001) → worker (Python/Fast
   - `cuda` (Linux + NVIDIA): faster-whisper float16; cuBLAS/cuDNN come from
     pip wheels in the venv (`LD_LIBRARY_PATH` set by `start.sh`).
   `WHISPER_LANGUAGE=auto` means mixed-language auto-detection (ru+en mode).
-  Mono/dual-mono audio is diarized (WeSpeaker ONNX via `diarize`) before
-  transcription; distinct stereo channels are transcribed separately.
+  Mono/dual-mono audio is diarized with Silero and WeSpeaker ONNX in
+  `worker/diarization.py` before transcription. Distinct stereo channels
+  are transcribed separately.
 - `nginx/`, `compose.yaml`, `*/Dockerfile` — Docker deployment (CPU engine),
   usable on any Docker host; `setup.sh` offers it as a run mode. The primary
   supported path is native macOS Apple Silicon.

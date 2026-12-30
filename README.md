@@ -156,7 +156,7 @@ browser → web (Next.js + MUI, :3000) → api (NestJS proxy, :3001) → worker 
   No business logic.
 - **worker** — bounded job queue (one concurrent upload, one running
   inference, three unfinished jobs total; `429` when full). Inference runs in
-  a spawned child process so the API parent never loads ML/torch.
+  a spawned child process so the API parent never loads inference libraries.
   Mono/dual-mono audio is diarized with a WeSpeaker ONNX model (downloaded on
   first use, SHA256-verified, cached in `~/.wespeaker`) before transcription;
   words are assigned to the speaker with the greatest time overlap.
@@ -246,7 +246,7 @@ npm --prefix api test
 npm --prefix api run build
 
 # Web build (includes typecheck)
-corepack pnpm@10.18.1 --dir web build
+corepack pnpm@10.34.10 --dir web build
 ```
 
 Manual service runs (after `setup.sh`): see `start.sh` for the exact
@@ -260,7 +260,7 @@ separate `worker.app:app` entry point — the running job-API worker
 Recordings are processed locally and deleted after processing; no audio or
 transcript data leaves the machine. Runtime network traffic is downloading
 public model weights from Hugging Face on first use (Whisper and the WeSpeaker
-diarization model; the Silero VAD model ships inside the `diarize` wheel).
+diarization model; the Silero VAD model ships with `faster-whisper`).
 Library telemetry is disabled by default: the scripts and Docker images set
 `HF_HUB_DISABLE_TELEMETRY=1` and `NEXT_TELEMETRY_DISABLED=1`.
 

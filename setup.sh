@@ -109,11 +109,11 @@ msg_en() {
     declined)          printf 'Declined. Install manually and re-run ./setup.sh:' ;;
     brew_missing)      printf 'Homebrew not found. Install it from https://brew.sh, then re-run ./setup.sh' ;;
     python_old)        printf 'python3 >= 3.11 is required, but the system python3 is %s. Upgrade Python (Ubuntu/Debian: deadsnakes PPA; Fedora: a newer python3 package), then re-run ./setup.sh' "$2" ;;
-    intel_py_notice)   printf 'Intel macOS: worker/requirements.txt pins torch==2.2.2/torchaudio==2.2.2, whose macOS x86_64 wheels exist only for Python 3.11–3.12; resolving a compatible interpreter.' ;;
-    intel_py_consent)  printf 'Install python@3.12 via Homebrew? (torch==2.2.2 has no macOS x86_64 wheels for Python >= 3.13)' ;;
+    intel_py_notice)   printf 'Intel macOS: selecting Python 3.11–3.13 for ONNX Runtime.' ;;
+    intel_py_consent)  printf 'Install python@3.13 via Homebrew for ONNX Runtime?' ;;
     intel_py_found)    printf 'worker/.venv will use Python %s' "$2" ;;
-    intel_py_die)      printf 'no Python 3.11/3.12 interpreter found and none could be installed. torch==2.2.2 (pinned in worker/requirements.txt) ships macOS x86_64 wheels only for cp38–cp312, so Python %s cannot be used on Intel macOS. Install python@3.12 manually (brew install python@3.12), then re-run ./setup.sh.' "$2" ;;
-    venv_too_new_die)  printf 'the existing worker/.venv uses Python %s, but Intel macOS needs Python 3.11/3.12 (torch==2.2.2 wheel limit). Remove the worker/.venv directory and re-run ./setup.sh (this script does not delete it automatically).' "$2" ;;
+    intel_py_die)      printf 'ONNX Runtime on Intel macOS requires Python 3.11–3.13. Install python@3.13 with Homebrew and re-run ./setup.sh.' ;;
+    venv_too_new_die)  printf 'worker/.venv uses Python %s. Recreate it with Python 3.11–3.13 for ONNX Runtime on Intel macOS.' "$2" ;;
     still_missing)     printf '%s is still missing after install.' "$2" ;;
     pkgmgr_missing)    printf 'no supported package manager found (apt-get, dnf, pacman). Install manually: ffmpeg, python3 >= 3.11 (with venv+pip), node >= 22, corepack; then re-run ./setup.sh' ;;
     need_sudo)         printf 'sudo is required to install packages (or re-run as root).' ;;
@@ -122,10 +122,8 @@ msg_en() {
     step_worker)       printf 'Worker: python venv + dependencies' ;;
     venv_created)      printf 'created worker/.venv' ;;
     venv_reused)       printf 'reusing worker/.venv' ;;
-    torch_cpu_step)    printf 'Installing CPU-only torch before the worker requirements (Linux, mirrors worker/Dockerfile)' ;;
-    cuda_deps_step)    printf 'Installing CUDA torch + nvidia-cublas-cu12 + nvidia-cudnn-cu12 into the venv' ;;
-    step_api)          printf 'API: npm ci (if needed) + build' ;;
-    api_reused)        printf 'reusing api/node_modules (delete it to force npm ci)' ;;
+    cuda_deps_step)    printf 'Installing nvidia-cublas-cu12 + nvidia-cudnn-cu12 into the venv' ;;
+    step_api)          printf 'API: npm ci + build' ;;
     step_web)          printf 'Web: pnpm install + build' ;;
     step_env)          printf 'Writing .env and creating .data directories' ;;
     precache_step)     printf 'Pre-downloading %s (may take a while)' "$2" ;;
@@ -189,11 +187,11 @@ msg_ru() {
     declined)          printf 'Отказ. Установите вручную и запустите ./setup.sh заново:' ;;
     brew_missing)      printf 'Homebrew не найден. Установите его с https://brew.sh, затем запустите ./setup.sh заново' ;;
     python_old)        printf 'Требуется python3 >= 3.11, но системный python3 — %s. Обновите Python (Ubuntu/Debian: PPA deadsnakes; Fedora: более свежий пакет python3), затем запустите ./setup.sh заново' "$2" ;;
-    intel_py_notice)   printf 'Intel macOS: worker/requirements.txt фиксирует torch==2.2.2/torchaudio==2.2.2 — их macOS x86_64-сборки существуют только для Python 3.11–3.12; подбираю совместимый интерпретатор.' ;;
-    intel_py_consent)  printf 'Установить python@3.12 через Homebrew? (у torch==2.2.2 нет macOS x86_64-сборок для Python >= 3.13)' ;;
+    intel_py_notice)   printf 'Intel macOS: подбираю Python 3.11–3.13 для ONNX Runtime.' ;;
+    intel_py_consent)  printf 'Установить python@3.13 через Homebrew для ONNX Runtime?' ;;
     intel_py_found)    printf 'worker/.venv будет использовать Python %s' "$2" ;;
-    intel_py_die)      printf 'не найден интерпретатор Python 3.11/3.12 и установить его не удалось. torch==2.2.2 (зафиксирован в worker/requirements.txt) имеет macOS x86_64-колеса только для cp38–cp312, поэтому Python %s не подходит для Intel macOS. Установите python@3.12 вручную (brew install python@3.12) и запустите ./setup.sh заново.' "$2" ;;
-    venv_too_new_die)  printf 'существующий worker/.venv использует Python %s, но на Intel macOS нужен Python 3.11/3.12 (ограничение колес torch==2.2.2). Удалите каталог worker/.venv и запустите ./setup.sh заново (скрипт не удаляет его автоматически).' "$2" ;;
+    intel_py_die)      printf 'Для ONNX Runtime на Intel macOS нужен Python 3.11–3.13. Установите python@3.13 через Homebrew и запустите ./setup.sh заново.' ;;
+    venv_too_new_die)  printf 'worker/.venv использует Python %s. Пересоздайте окружение с Python 3.11–3.13 для ONNX Runtime на Intel macOS.' "$2" ;;
     still_missing)     printf '%s всё ещё отсутствует после установки.' "$2" ;;
     pkgmgr_missing)    printf 'не найден поддерживаемый пакетный менеджер (apt-get, dnf, pacman). Установите вручную: ffmpeg, python3 >= 3.11 (с venv и pip), node >= 22, corepack; затем запустите ./setup.sh заново' ;;
     need_sudo)         printf 'Для установки пакетов нужен sudo (или запустите от root).' ;;
@@ -202,10 +200,8 @@ msg_ru() {
     step_worker)       printf 'Worker: venv Python + зависимости' ;;
     venv_created)      printf 'создан worker/.venv' ;;
     venv_reused)       printf 'использую существующий worker/.venv' ;;
-    torch_cpu_step)    printf 'Устанавливаю CPU-версию torch перед зависимостями worker (Linux, как в worker/Dockerfile)' ;;
-    cuda_deps_step)    printf 'Устанавливаю CUDA-версию torch + nvidia-cublas-cu12 + nvidia-cudnn-cu12 в venv' ;;
-    step_api)          printf 'API: npm ci (если нужно) + сборка' ;;
-    api_reused)        printf 'использую api/node_modules (удалите каталог, чтобы выполнить npm ci)' ;;
+    cuda_deps_step)    printf 'Устанавливаю nvidia-cublas-cu12 + nvidia-cudnn-cu12 в venv' ;;
+    step_api)          printf 'API: npm ci + сборка' ;;
     step_web)          printf 'Web: pnpm install + сборка' ;;
     step_env)          printf 'Записываю .env и создаю каталоги .data' ;;
     precache_step)     printf 'Предварительно скачиваю %s (может занять время)' "$2" ;;
@@ -603,37 +599,35 @@ node_ok() {
   have node && ver_ge "$(node -v | sed 's/^v//')" "22"
 }
 
-# Interpreter used to create worker/.venv. Stays plain "python3" everywhere
-# except Intel macOS, where torch==2.2.2 (pinned in worker/requirements.txt)
-# has macOS x86_64 wheels only for cp38–cp312 — there find_py311_312 below
-# resolves Python 3.11/3.12 instead.
+# ONNX Runtime publishes Intel macOS wheels through Python 3.13.
 PYTHON_BIN="python3"
 
 py_ver() { # py_ver <bin-or-path> → prints "X.Y.Z" (empty if not runnable)
   "$1" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || true
 }
 
-py_in_range() { # py_in_range <bin-or-path> → 0 if 3.11 <= version < 3.13
+py_in_range() { # py_in_range <bin-or-path> → 0 if 3.11 <= version < 3.14
   local v
   v="$(py_ver "$1")"
   [[ -n "$v" ]] || return 1
-  ver_ge "$v" "3.11" && ! ver_ge "$v" "3.13"
+  ver_ge "$v" "3.11" && ! ver_ge "$v" "3.14"
 }
 
-find_py311_312() { # sets PYTHON_BIN to a Python 3.11/3.12 interpreter if one
-  # exists on PATH or under Homebrew prefixes (python@3.12, then python@3.11).
+find_intel_python() { # sets PYTHON_BIN to a Python 3.11–3.13 interpreter if one
+  # exists on PATH or under Homebrew prefixes.
   local cand pref bin
-  for cand in python3 python3.12 python3.11; do
+  for cand in python3 python3.13 python3.12 python3.11; do
     if have "$cand" && py_in_range "$cand"; then
       PYTHON_BIN="$(command -v "$cand")"
       return 0
     fi
   done
   if have brew; then
-    for pref in "$(brew --prefix python@3.12 2>/dev/null || true)" \
+    for pref in "$(brew --prefix python@3.13 2>/dev/null || true)" \
+                "$(brew --prefix python@3.12 2>/dev/null || true)" \
                 "$(brew --prefix python@3.11 2>/dev/null || true)"; do
       [[ -n "$pref" ]] || continue
-      for bin in "$pref/bin/python3.12" "$pref/bin/python3.11" "$pref/bin/python3"; do
+      for bin in "$pref/bin/python3.13" "$pref/bin/python3.12" "$pref/bin/python3.11" "$pref/bin/python3"; do
         if [[ -x "$bin" ]] && py_in_range "$bin"; then
           PYTHON_BIN="$bin"
           return 0
@@ -748,22 +742,18 @@ elif [[ "$OS" == "Darwin" ]]; then
   fi
   verify_local_toolchain
 
-  # Intel macOS only: the generic >=3.11 check above accepts Python 3.13+, but
-  # torch==2.2.2/torchaudio==2.2.2 in worker/requirements.txt have macOS
-  # x86_64 wheels only for cp38–cp312 — resolve (or install, with consent) a
-  # 3.11/3.12 interpreter for the venv here, before pip can fail later.
+  # Pick an interpreter supported by the Intel macOS ONNX Runtime wheels.
   if [[ "$ARCH" == "x86_64" ]]; then
     info "$(msg intel_py_notice)"
-    if ! find_py311_312; then
+    if ! find_intel_python; then
       consent=1
       ask_yes_no consent "$(msg intel_py_consent)"
-      [[ "$consent" == "1" ]] || die "$(msg declined) brew install python@3.12"
+      [[ "$consent" == "1" ]] || die "$(msg declined) brew install python@3.13"
       have brew || die "$(msg brew_missing)"
-      brew install python@3.12
+      brew install python@3.13
       hash -r
-      if ! find_py311_312; then
-        sys_py_ver="$(py_ver python3)"
-        die "$(msg intel_py_die "${sys_py_ver:-unknown}")"
+      if ! find_intel_python; then
+        die "$(msg intel_py_die)"
       fi
     fi
     info "$(msg intel_py_found "$PYTHON_BIN ($(py_ver "$PYTHON_BIN"))")"
@@ -852,7 +842,7 @@ if [[ "$RUN_MODE" == "local" ]]; then
   # (Same approach is used in start.sh.)
   export COREPACK_ENABLE_DOWNLOAD_PROMPT=0   # never block on corepack's y/n prompt
   PNPM_VERSION="$(node -p "require('./web/package.json').packageManager?.split('@')[1] ?? ''" 2>/dev/null || true)"
-  [[ -n "${PNPM_VERSION:-}" ]] || PNPM_VERSION="10.18.1"
+  [[ -n "${PNPM_VERSION:-}" ]] || PNPM_VERSION="10.34.10"
   if have corepack; then
     PNPM=(corepack "pnpm@${PNPM_VERSION}")
   else
@@ -866,39 +856,34 @@ if [[ "$RUN_MODE" == "local" ]]; then
     "$PYTHON_BIN" -m venv worker/.venv
     info "$(msg venv_created)"
   else
-    # Intel macOS: a venv built with Python >= 3.13 cannot install
-    # torch==2.2.2. Never delete user data automatically — ask to remove it.
     if [[ "$OS" == "Darwin" && "$ARCH" == "x86_64" ]]; then
       venv_py_ver="$(py_ver worker/.venv/bin/python)"
-      if [[ -n "$venv_py_ver" ]] && ver_ge "$venv_py_ver" "3.13"; then
+      if [[ -n "$venv_py_ver" ]] && ver_ge "$venv_py_ver" "3.14"; then
         die "$(msg venv_too_new_die "$venv_py_ver")"
       fi
     fi
     info "$(msg venv_reused)"
   fi
-  if [[ "$OS" == "Linux" ]]; then
-    # requirements.txt only pins torch for Darwin; on Linux install it first
-    # (mirrors worker/Dockerfile: CPU wheel from the pytorch CPU index, or the
-    # default CUDA build + pip cuBLAS/cuDNN wheels for the cuda engine).
-    if [[ "$ENGINE" == "cpu" ]]; then
-      log "$(msg torch_cpu_step)"
-      worker/.venv/bin/pip install --quiet torch==2.8.0 torchaudio==2.8.0 \
-        --index-url https://download.pytorch.org/whl/cpu
-    elif [[ "$ENGINE" == "cuda" ]]; then
-      log "$(msg cuda_deps_step)"
-      worker/.venv/bin/pip install --quiet torch==2.8.0 torchaudio==2.8.0 \
-        nvidia-cublas-cu12 'nvidia-cudnn-cu12==9.*'
+  worker/.venv/bin/python -m pip install --quiet --upgrade pip
+  # pip install does not remove obsolete packages from an existing worker venv.
+  if worker/.venv/bin/python -m pip show diarize >/dev/null 2>&1; then
+    obsolete=(diarize silero-vad wespeakerruntime torchaudio)
+    if [[ "$OS/$ARCH" != "Darwin/arm64" ]]; then
+      obsolete+=(torch)
     fi
+    worker/.venv/bin/python -m pip uninstall --quiet -y "${obsolete[@]}"
   fi
-  worker/.venv/bin/pip install --quiet -r worker/requirements.txt
+  if [[ "$ENGINE" == "cuda" ]]; then
+    log "$(msg cuda_deps_step)"
+    worker/.venv/bin/python -m pip install --quiet nvidia-cublas-cu12 'nvidia-cudnn-cu12==9.*'
+  fi
+  worker/.venv/bin/python -m pip install --quiet -r worker/requirements.txt
+  worker/.venv/bin/python -m pip check
 
   # --- API: node modules + TypeScript build --------------------------------
   log "$(msg step_api)"
-  if [[ -d api/node_modules ]]; then
-    info "$(msg api_reused)"
-  else
-    npm --prefix api ci
-  fi
+  # Apply lockfile security updates even when a previous install exists.
+  npm --prefix api ci
   npm --prefix api run build
 
   # --- Web: pnpm install + Next.js build (API_ORIGIN baked at build time) ---

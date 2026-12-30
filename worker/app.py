@@ -22,15 +22,12 @@ from typing import Iterator
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from worker.diarization import diarize
+
 try:
     import mlx_whisper
 except ImportError:  # Allows API/tests to load on non-Apple hosts; required for real transcription.
     mlx_whisper = None
-
-try:
-    from diarize import diarize
-except ImportError:  # Allows stereo transcription/tests without installing the CPU diarizer.
-    diarize = None
 
 MAX_UPLOAD_BYTES = 250 * 1024 * 1024
 MAX_DURATION_SECONDS = 2 * 60 * 60
@@ -360,15 +357,12 @@ def _transcription_events(source: str, temp_dir: str, total: float, channels: in
             audio_mode == "auto" and (channels == 1 or (channels == 2 and _stereo_is_duplicate(source)))
         )
         if mono_recording:
-            if diarize is None:
-                raise RuntimeError("diarize is required for mono recordings")
             mono_source = os.path.join(temp_dir, "mono-16k.wav")
             if audio_mode == "stereo-mono":
                 _decode_left_channel(source, mono_source)
             else:
                 _decode_mono(source, mono_source)
-            _ensure_diarizer_model()
-            turns = list(diarize(mono_source, num_speakers=2).segments)
+            turns = diarize(mono_source, _ensure_diarizer_model())
             speaker_map = _speaker_channels(turns)
         for start in range(0, math.ceil(total), CHUNK_SECONDS):
             chunk_duration = min(CHUNK_SECONDS, total - start)

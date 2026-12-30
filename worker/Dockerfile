@@ -18,8 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1
     && chown -R worker:worker /jobs /models
 
 WORKDIR /app
-RUN python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+RUN python -m pip install --no-cache-dir --upgrade pip
 COPY requirements.txt ./worker/requirements.txt
 RUN python -m pip install --no-cache-dir -r worker/requirements.txt
 COPY . ./worker

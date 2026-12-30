@@ -68,9 +68,9 @@ def test_mono_word_timestamps_group_by_first_encountered_speaker(monkeypatch, tm
     ]
     diarize_calls = []
 
-    def fake_diarize(path, num_speakers):
-        diarize_calls.append((path, num_speakers))
-        return SimpleNamespace(segments=turns)
+    def fake_diarize(path, model_path):
+        diarize_calls.append((path, model_path))
+        return turns
 
     def fake_transcribe(path, **kwargs):
         assert kwargs["word_timestamps"] is True
@@ -84,7 +84,7 @@ def test_mono_word_timestamps_group_by_first_encountered_speaker(monkeypatch, tm
     monkeypatch.setenv("ENGINE", "mlx")
     monkeypatch.setattr(worker.subprocess, "run", fake_run)
     monkeypatch.setattr(worker, "diarize", fake_diarize)
-    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: None)
+    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: "verified.onnx")
     monkeypatch.setattr(worker, "mlx_whisper", SimpleNamespace(transcribe=fake_transcribe))
     monkeypatch.setattr(worker, "_decode_mono", lambda *args: None)
     monkeypatch.setattr(worker, "_decode_chunk", lambda *args: None)
@@ -95,7 +95,7 @@ def test_mono_word_timestamps_group_by_first_encountered_speaker(monkeypatch, tm
     assert [(event["channel"], event["text"]) for event in segments] == [
         ("operator", "First words"), ("client", "Second words"),
     ]
-    assert len(diarize_calls) == 1 and diarize_calls[0][1] == 2
+    assert len(diarize_calls) == 1 and diarize_calls[0][1] == "verified.onnx"
     assert events[-2] == {"type": "progress", "processedSeconds": 4.0, "totalSeconds": 4.0}
 
 
@@ -106,10 +106,10 @@ def test_duplicate_stereo_uses_full_recording_mono_diarization(monkeypatch, tmp_
     monkeypatch.setattr(worker, "_decode_chunk", lambda *args: None)
     turns = [SimpleNamespace(start=0.0, end=4.0, speaker="speaker")]
     diarize_calls = []
-    monkeypatch.setattr(worker, "diarize", lambda path, num_speakers: (
-        diarize_calls.append((path, num_speakers)) or SimpleNamespace(segments=turns)
+    monkeypatch.setattr(worker, "diarize", lambda path, model_path: (
+        diarize_calls.append((path, model_path)) or turns
     ))
-    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: None)
+    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: "verified.onnx")
     transcribe_calls = []
 
     def fake_transcribe(path, **kwargs):
@@ -123,7 +123,7 @@ def test_duplicate_stereo_uses_full_recording_mono_diarization(monkeypatch, tmp_
     temp_dir.mkdir()
     events = [json.loads(event) for event in worker._transcription_events("stereo.wav", str(temp_dir), 4, 2)]
 
-    assert len(diarize_calls) == 1 and diarize_calls[0][1] == 2
+    assert len(diarize_calls) == 1 and diarize_calls[0][1] == "verified.onnx"
     assert len(transcribe_calls) == 1 and transcribe_calls[0]["word_timestamps"] is True
     assert [event["channel"] for event in events if event["type"] == "segment"] == ["operator"]
     assert events[-1] == {"type": "done"}
@@ -137,8 +137,8 @@ def test_stereo_mono_extracts_left_channel_and_diarizes(monkeypatch):
         commands.append(command)
     monkeypatch.setenv("ENGINE", "mlx")
     monkeypatch.setattr(worker.subprocess, "run", fake_run)
-    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: None)
-    monkeypatch.setattr(worker, "diarize", lambda *args, **kwargs: SimpleNamespace(segments=[]))
+    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: "verified.onnx")
+    monkeypatch.setattr(worker, "diarize", lambda *args, **kwargs: [])
     monkeypatch.setattr(worker, "_decode_chunk", lambda *args: None)
     monkeypatch.setattr(worker, "mlx_whisper", SimpleNamespace(transcribe=lambda *args, **kwargs: {"segments": []}))
     monkeypatch.setattr(worker, "_decode_left_channel", lambda source, destination: commands.append(
@@ -157,8 +157,8 @@ def test_manual_mono_does_not_run_duplicate_detection(monkeypatch):
     monkeypatch.setattr(worker, "_stereo_is_duplicate", lambda source: (_ for _ in ()).throw(AssertionError()))
     monkeypatch.setattr(worker, "_decode_mono", lambda *args: None)
     monkeypatch.setattr(worker, "_decode_chunk", lambda *args: None)
-    monkeypatch.setattr(worker, "diarize", lambda *args, **kwargs: SimpleNamespace(segments=[]))
-    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: None)
+    monkeypatch.setattr(worker, "diarize", lambda *args, **kwargs: [])
+    monkeypatch.setattr(worker, "_ensure_diarizer_model", lambda: "verified.onnx")
     monkeypatch.setattr(worker, "mlx_whisper", SimpleNamespace(transcribe=lambda *args, **kwargs: {"segments": []}))
     response = TestClient(worker.app).post("/transcribe", content=b"audio", headers={"X-Audio-Mode": "mono"})
     assert response.status_code == 200
