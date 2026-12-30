@@ -10,7 +10,7 @@ av<19
 filelock>=4.3.0
 requests==2.34.2
 # Allow pip to select wheels for Intel macOS and Python 3.11.
-onnxruntime>=1.20,<2
+onnxruntime>=1.32.0,<2
 numpy>=1.26,<3
 scikit-learn>=1.6,<2
 kaldi-native-fbank==1.24.0
